@@ -62,7 +62,7 @@
   "dependencies": {
     "@swc/core": "^1.15.32",
     "fs-extra": "^11.3.6",
-    "globby": "^16.2.0",
+    "globby": "^17.0.0",
     "meow": "^14.1.0",
     "shorol": "^2.1.8"
   },
@@ -77,7 +77,7 @@
     "eslint": "^10.2.0",
     "husky": "^9.1.7",
     "jest": "^30.3.0",
-    "semantic-release": "^25.0.8",
+    "semantic-release": "^26.0.2",
     "standard-version": "^9.5.0",
     "ts-jest": "^29.4.9",
     "ts-node": "^10.9.2",
