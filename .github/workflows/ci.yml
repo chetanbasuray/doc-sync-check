@@ -26,8 +26,11 @@ jobs:
       run: npm ci
 
     - name: Commitlint checks
-      uses: wagoid/commitlint-github-action@v6
-      
+      env:
+        FROM: ${{ github.event.pull_request.base.sha || github.event.before }}
+        TO: ${{ github.event.pull_request.head.sha || github.sha }}
+      run: npx --no-install commitlint --from "$FROM" --to "$TO" --verbose
+
     - name: Run ESLint
       run: npm run lint
 
