@@ -5,7 +5,7 @@ First off, thank you for considering contributing to `doc-sync-check`! It's peop
 ## Local Setup
 
 1. Fork and clone the repository.
-2. Install dependencies with npm 11 or newer (`npm install -g npm@latest`; Node 22 ships npm 10, which rejects the lockfile in `npm ci`):
+2. Install dependencies with Node 26, as CI does (npm 10, which ships with Node 22, rejects the lockfile in `npm ci`):
    ```bash
    npm install
    ```
