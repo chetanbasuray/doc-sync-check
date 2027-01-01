@@ -25,14 +25,14 @@ npx doc-sync-check <source-dir> --docs <docs-dir>
 ### Options
 - `<source-dir>`: The root directory containing your TypeScript files.
 - `--docs, -d`: The path to the folder containing your Markdown documentation files. Defaults to `./docs`.
-- `--include, -i`: One or more glob patterns for documentation files. Overrides `--docs`.
+- `--include, -i`: Repeat for multiple documentation globs. Overrides `--docs`.
 - `--strict, -s`: If set, the CLI will exit with code 1 if any documentation drift is detected. Defaults to `false`.
-- `--cache`: Enables incremental caching so unchanged files are skipped.
+- `--cache`: Reuse extracted signatures for unchanged files (on by default). Override the cache location with `--cache-file`.
 - `--coverage-out`: Writes coverage output to a file.
 - `--coverage-format`: `json` (default), `sonar`, or `cobertura`.
 - `--fix-docs`: Auto-trims inline markdown signature blocks.
 - `--check-descriptions`: Compares JSDoc descriptions against markdown text.
-- `--update-readme`: Updates function list between README markers.
+- `--update-readme`: Updates the function list between README markers. Select the file with `--readme-path`.
 - `--config`: Path to the config file (default: `.doc-sync-checkrc.json`).
 - `--min-coverage`: Exit with code 1 if documented coverage is below this percent (for example `--min-coverage 90`). Independent of `--strict`.
 - `--annotate`: Emits GitHub Actions annotations and a job summary. Auto-enabled when running under GitHub Actions; use `--no-annotate` to turn it off.
@@ -55,14 +55,78 @@ over the config file, which in turn takes precedence over the built-in defaults.
 }
 ```
 
-### Example
-```bash
-npx doc-sync-check src --docs docs
-```
+### CLI recipes
+
+From a source checkout, run `npm ci` and `npm run build` first. The examples below
+use the bundled fixtures. In an installed project, substitute `npx doc-sync-check`
+for `node dist/cli.js` and use your own paths.
+
+#### Select inputs and set an exit policy
 
 ```bash
-npx doc-sync-check src --include "docs/**/*.md" "README.md" --strict
+node dist/cli.js tests/fixtures/src --docs tests/fixtures/docs
+node dist/cli.js tests/fixtures/src --include "tests/fixtures/docs/**/*.md" --strict
+node dist/cli.js tests/fixtures/src -i "tests/fixtures/docs/**/*.md" -i "README.md" --min-coverage 90
 ```
+
+- `--docs` adds a directory to the usual Markdown locations, including the root README.
+- Use `--include` to **replace** that search. Quote each glob and repeat the flag
+  for multiple patterns. The second command checks just the fixture docs, reports
+  100% (2/2), and exits 0. With `--strict`, drift would exit 1.
+- `--min-coverage` accepts 1–100 and fails below the given percentage, even
+  without strict mode. A project can meet its coverage target and still report drift.
+
+#### Reuse configuration and cache
+
+```bash
+node dist/cli.js --init --config demo-config.json
+node dist/cli.js tests/fixtures/src --config demo-config.json --include "tests/fixtures/docs/**/*.md" --cache --cache-file demo-cache.json
+node dist/cli.js tests/fixtures/src --config demo-config.json --no-cache --no-strict
+```
+
+Use a new config path: `--init` writes the starter file and exits without scanning.
+The second command overrides its include list and saves signatures in
+`demo-cache.json`. The third uses the configured inputs but neither reads nor
+updates the cache; drift alone is a warning.
+
+#### Write reports and annotations
+
+```bash
+node dist/cli.js tests/fixtures/src -i "tests/fixtures/docs/**/*.md" --coverage-out coverage/report.json --coverage-format json
+node dist/cli.js tests/fixtures/src -i "tests/fixtures/docs/**/*.md" --coverage-out coverage/report.xml --coverage-format cobertura
+node dist/cli.js tests/fixtures/src -i "tests/fixtures/docs/**/*.md" --coverage-out coverage/sonar.json --coverage-format sonar
+node dist/cli.js tests/fixtures/src -i "README.md" --annotate --no-strict
+```
+
+The first three write the requested report in addition to the console summary.
+The last prints annotations for findings. A step summary is appended only when
+`GITHUB_STEP_SUMMARY` is set. Use `--no-annotate` to turn this off in Actions.
+
+#### Check descriptions or edit a copy
+
+```bash
+node dist/cli.js tests/fixtures/src -i "tests/fixtures/docs/**/*.md" --check-descriptions
+cp tests/fixtures/docs/api.md demo-api.md
+node dist/cli.js tests/fixtures/src -i "demo-api.md" --fix-docs
+node dist/cli.js tests/fixtures/src -i "demo-api.md" --update-readme --readme-path demo-api.md
+```
+
+The first command checks descriptions without editing Markdown. The next steps
+use a disposable copy (choose a fresh name). `--fix-docs` trims whitespace in
+inline code; it does not rewrite outdated signatures. `--update-readme` replaces
+only the list between the HTML comments named `DOC_SYNC_FUNCTIONS_START` and
+`DOC_SYNC_FUNCTIONS_END`. Add those comments on separate lines in the copy
+to see the list; without them the file is unchanged.
+
+#### Notify on drift
+
+```bash
+node dist/cli.js src --strict --slack-webhook "$SLACK_WEBHOOK_URL" --discord-webhook "$DISCORD_WEBHOOK_URL"
+```
+
+Only run this with intended destinations. Set the variables privately, or omit
+the flag for a service you do not use. On drift the CLI sends a summary to each
+configured endpoint, even if strict mode is off.
 
 ## 🧠 How it Works
 
