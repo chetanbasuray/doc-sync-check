@@ -15,6 +15,7 @@ import { notifyDriftFailure } from './integrations.js';
 import { updateReadmeFunctions } from './readme.js';
 import { DEFAULT_CONFIG_PATH, loadFileConfig, type FileConfig } from './config.js';
 import { emitGithubAnnotations, isGithubActions, writeStepSummary } from './reporters.js';
+import { trimInlineCode } from './utils.js';
 
 const cli = meow(
   `
@@ -134,7 +135,7 @@ const normalizeDocBlocks = async (docPatterns: string[]): Promise<void> => {
   await Promise.all(
     mdFiles.map(async (file) => {
       const content = await fs.readFile(file, 'utf-8');
-      const next = content.replace(/`\s*([^`]+?)\s*`/g, (_m, p1) => `\`${String(p1).trim()}\``);
+      const next = trimInlineCode(content);
       if (next !== content) await fs.writeFile(file, next, 'utf-8');
     }),
   );
