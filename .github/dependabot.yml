@@ -23,6 +23,12 @@ updates:
       # undici (dev-only, via @actions/http-client) pins ^6; undici 7 breaks the tree.
       - dependency-name: "undici"
         update-types: ["version-update:semver-major"]
+      # globby 17 needs Node 22; it ships to users, and Node 20 still works today.
+      - dependency-name: "globby"
+        update-types: ["version-update:semver-major"]
+      # 21.3.0 adds the header-breaking-change rule, which commitlint-github-action v6 rejects.
+      - dependency-name: "@commitlint/config-conventional"
+        versions: [">=21.3.0"]
     commit-message:
       prefix: "chore(deps)"
   - package-ecosystem: "github-actions"
